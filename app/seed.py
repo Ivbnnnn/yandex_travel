@@ -1,4 +1,5 @@
 from decimal import Decimal
+from .seed_photos import seed_photos
 
 
 async def seed_data(uow_factory, settings, passwords):
@@ -18,7 +19,8 @@ async def seed_data(uow_factory, settings, passwords):
             for kind, values in (
                 (
                     "interior_style",
-                    [("light", "Светлый"), ("minimalism", "Минимализм"), ("loft", "Лофт")],
+                    [("light", "Светлый"), ("minimalism",
+                                            "Минимализм"), ("loft", "Лофт")],
                 ),
                 (
                     "booking_purpose",
@@ -45,12 +47,15 @@ async def seed_data(uow_factory, settings, passwords):
                         description="Демонстрационный отель. Уютные номера, прогулки по городу и спокойный отдых.",
                         latitude=Decimal(coords[0]),
                         longitude=Decimal(coords[1]),
-                        tags=["wifi", "parking"] if index % 2 == 0 else ["wifi", "pets"],
+                        tags=["wifi", "parking"] if index % 2 == 0 else [
+                            "wifi", "pets"],
                     )
                     for style, name, capacity, stock, price, purposes in [
-                        ("light", "Светлый стандарт", 2, 4, 4500, ["leisure", "photoshoot"]),
+                        ("light", "Светлый стандарт", 2, 4,
+                         4500, ["leisure", "photoshoot"]),
                         ("minimalism", "Минимализм", 2, 3, 3900, ["leisure"]),
-                        ("loft", "Лофт", 4, 2, 6500, ["leisure", "photoshoot", "birthday"]),
+                        ("loft", "Лофт", 4, 2, 6500, [
+                         "leisure", "photoshoot", "birthday"]),
                     ]:
                         room = await uow.rooms.add(
                             hotel_id=hotel.id,
@@ -67,9 +72,13 @@ async def seed_data(uow_factory, settings, passwords):
                             await uow.rates.add(
                                 room_id=room.id,
                                 name="С завтраком" if breakfast else "Без завтрака",
-                                price=room.price + (Decimal("800") if breakfast else Decimal("0")),
+                                price=room.price +
+                                (Decimal("800") if breakfast else Decimal("0")),
                                 breakfast_included=breakfast,
                                 cancellation_policy="Бесплатная отмена до дня заезда",
-                                conditions={"free_cancellation_before_check_in": True},
+                                conditions={
+                                    "free_cancellation_before_check_in": True},
                             )
+        if settings.SEED_DATA:
+            await seed_photos(uow)
         await uow.commit()
