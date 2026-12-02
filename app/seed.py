@@ -1,5 +1,36 @@
 from decimal import Decimal
 
+from .seed_photos import seed_photos
+
+# Категории номеров: стиль интерьера -> (название, вместимость, количество, базовая цена)
+ROOMS = {
+    "light": ("Светлый стандарт", 2, 4, 4500),
+    "minimalism": ("Минимализм", 2, 3, 3900),
+    "loft": ("Лофт", 4, 2, 6500),
+}
+
+# Какие номера есть в каждом отеле и для каких целей поездки они подходят.
+# Ключ: (город, номер отеля по порядку: 0 «У парка», 1 «Тихий двор», 2 «Городские истории»).
+# Состав разный, поэтому фильтры по интерьеру и цели поездки реально сужают выдачу.
+LAYOUT = {
+    ("Москва", 0): {
+        "light": ["leisure", "photoshoot"],
+        "loft": ["leisure", "photoshoot", "birthday"],
+    },
+    ("Москва", 1): {"minimalism": ["leisure"]},
+    ("Москва", 2): {
+        "light": ["leisure"],
+        "minimalism": ["leisure", "photoshoot"],
+        "loft": ["photoshoot", "birthday"],
+    },
+    ("Санкт-Петербург", 0): {"loft": ["leisure", "photoshoot", "birthday"]},
+    ("Санкт-Петербург", 1): {"light": ["leisure", "birthday"], "minimalism": ["leisure"]},
+    ("Санкт-Петербург", 2): {"light": ["photoshoot"], "loft": ["photoshoot"]},
+    ("Казань", 0): {"light": ["leisure"], "minimalism": ["leisure", "birthday"]},
+    ("Казань", 1): {"loft": ["leisure", "birthday"], "minimalism": ["photoshoot"]},
+    ("Казань", 2): {"light": ["leisure", "photoshoot"]},
+}
+
 
 async def seed_data(uow_factory, settings, passwords):
     async with uow_factory() as uow:
@@ -18,7 +49,8 @@ async def seed_data(uow_factory, settings, passwords):
             for kind, values in (
                 (
                     "interior_style",
-                    [("light", "Светлый"), ("minimalism", "Минимализм"), ("loft", "Лофт")],
+                    [("light", "Светлый"), ("minimalism",
+                                            "Минимализм"), ("loft", "Лофт")],
                 ),
                 (
                     "booking_purpose",
@@ -45,13 +77,11 @@ async def seed_data(uow_factory, settings, passwords):
                         description="Демонстрационный отель. Уютные номера, прогулки по городу и спокойный отдых.",
                         latitude=Decimal(coords[0]),
                         longitude=Decimal(coords[1]),
-                        tags=["wifi", "parking"] if index % 2 == 0 else ["wifi", "pets"],
+                        tags=["wifi", "parking"] if index % 2 == 0 else [
+                            "wifi", "pets"],
                     )
-                    for style, name, capacity, stock, price, purposes in [
-                        ("light", "Светлый стандарт", 2, 4, 4500, ["leisure", "photoshoot"]),
-                        ("minimalism", "Минимализм", 2, 3, 3900, ["leisure"]),
-                        ("loft", "Лофт", 4, 2, 6500, ["leisure", "photoshoot", "birthday"]),
-                    ]:
+                    for style, purposes in LAYOUT[(city, index)].items():
+                        name, capacity, stock, price = ROOMS[style]
                         room = await uow.rooms.add(
                             hotel_id=hotel.id,
                             name=name,
@@ -67,9 +97,13 @@ async def seed_data(uow_factory, settings, passwords):
                             await uow.rates.add(
                                 room_id=room.id,
                                 name="С завтраком" if breakfast else "Без завтрака",
-                                price=room.price + (Decimal("800") if breakfast else Decimal("0")),
+                                price=room.price +
+                                (Decimal("800") if breakfast else Decimal("0")),
                                 breakfast_included=breakfast,
                                 cancellation_policy="Бесплатная отмена до дня заезда",
-                                conditions={"free_cancellation_before_check_in": True},
+                                conditions={
+                                    "free_cancellation_before_check_in": True},
                             )
+        if settings.SEED_DATA:
+            await seed_photos(uow)
         await uow.commit()
