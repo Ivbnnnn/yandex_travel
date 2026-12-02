@@ -1,8 +1,11 @@
+import logging
 import re
 import secrets
 from datetime import UTC, datetime
+from time import perf_counter
 
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .errors import AuthenticationError, BusinessError, ForbiddenError, error_response
 
@@ -13,6 +16,42 @@ PUBLIC_GET = re.compile(
 )
 SAFE = {"GET", "HEAD", "OPTIONS"}
 AUTH = "/api/v1/auth/"
+request_logger = logging.getLogger("app.requests")
+
+
+class LoggingMiddleware:
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        started = perf_counter()
+        status = None
+
+        async def capture_status(message: Message):
+            nonlocal status
+            await send(message)
+            if message["type"] == "http.response.start":
+                status = message["status"]
+
+        try:
+            await self.app(scope, receive, capture_status)
+        except Exception:
+            if status is None:
+                status = 500
+            raise
+        finally:
+            if status is not None:
+                request_logger.info(
+                    "%s %r status=%d duration_ms=%.2f",
+                    scope["method"],
+                    scope["path"],
+                    status,
+                    (perf_counter() - started) * 1000,
+                )
 
 
 class AuthenticationMiddleware(BaseHTTPMiddleware):

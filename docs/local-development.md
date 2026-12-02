@@ -19,12 +19,16 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\python.exe tools/setup_local.py
 docker compose --env-file .env.monolith up -d postgres
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000 --no-access-log
 ```
 
 Не запускайте одновременно Docker app и локальный uvicorn на одном порту.
 DATABASE_URL для локального Python берётся из .env.monolith; для контейнера Compose
 подставляет адрес postgres. Основная конфигурация монолита не читает .env.local.
+
+При локальном запуске Python пишет журнал в `logs/app.log`. Путь к каталогу можно
+задать через `LOG_DIR` в `.env.monolith`. Docker Compose хранит журналы в томе
+`monolith_app_logs` и подключает его к `/var/log/yandex-travel` в контейнере.
 
 ## Основные API
 

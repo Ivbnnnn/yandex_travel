@@ -10,6 +10,12 @@ services:
   app:
     image: yandex-travel-monolith:${APP_IMAGE_TAG:?Set the release image tag}
     ports: !reset []
+    volumes:
+      - type: bind
+        source: ${APP_LOG_HOST_DIR:?Set the host log directory}
+        target: /var/log/yandex-travel
+        bind:
+          create_host_path: false
     restart: unless-stopped
     logging:
       options:

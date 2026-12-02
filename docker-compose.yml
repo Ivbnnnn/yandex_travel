@@ -29,11 +29,14 @@ services:
       SEED_DATA: ${SEED_DATA:-true}
       DEMO_PAYMENTS: ${DEMO_PAYMENTS:-true}
       TIMEZONE: ${TIMEZONE:-Europe/Moscow}
+      LOG_DIR: /var/log/yandex-travel
       ACCESS_TTL_SECONDS: ${ACCESS_TTL_SECONDS:-900}
       REFRESH_TTL_SECONDS: ${REFRESH_TTL_SECONDS:-2592000}
       HOLD_TTL_SECONDS: ${HOLD_TTL_SECONDS:-900}
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      - monolith_app_logs:/var/log/yandex-travel
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,3 +48,4 @@ services:
 
 volumes:
   monolith_postgres_data:
+  monolith_app_logs:

@@ -12,4 +12,5 @@ dist/
 .env.local
 .env.monolith
 .local/
+/logs/
 .test-tmp*/

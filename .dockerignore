@@ -1,6 +1,7 @@
 .git
 .venv
 .local
+logs
 .tmp
 __pycache__
 **/__pycache__

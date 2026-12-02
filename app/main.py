@@ -18,7 +18,8 @@ from .errors import (
     unexpected_error_handler,
     validation_error_handler,
 )
-from .middleware import AuthenticationMiddleware
+from .logging_config import configure_logging
+from .middleware import AuthenticationMiddleware, LoggingMiddleware
 from .security import PasswordService, TokenService
 from .seed import seed_data
 from .services.notifications import NotificationService
@@ -38,24 +39,25 @@ async def housekeeping(app):
 @asynccontextmanager
 async def lifespan(app):
     settings = get_settings()
-    database = Database(settings.DATABASE_URL)
-    app.state.settings = settings
-    app.state.tokens = TokenService(settings)
-    app.state.passwords = PasswordService()
-    app.state.uow_factory = partial(UnitOfWork, database.sessions)
-    app.state.database = database
-    worker = None
-    try:
-        await database.create_schema()
-        await seed_data(app.state.uow_factory, settings, app.state.passwords)
-        worker = asyncio.create_task(housekeeping(app))
-        yield
-    finally:
-        if worker:
-            worker.cancel()
-            with suppress(asyncio.CancelledError):
-                await worker
-        await database.close()
+    with configure_logging(settings.LOG_DIR):
+        database = Database(settings.DATABASE_URL)
+        app.state.settings = settings
+        app.state.tokens = TokenService(settings)
+        app.state.passwords = PasswordService()
+        app.state.uow_factory = partial(UnitOfWork, database.sessions)
+        app.state.database = database
+        worker = None
+        try:
+            await database.create_schema()
+            await seed_data(app.state.uow_factory, settings, app.state.passwords)
+            worker = asyncio.create_task(housekeeping(app))
+            yield
+        finally:
+            if worker:
+                worker.cancel()
+                with suppress(asyncio.CancelledError):
+                    await worker
+            await database.close()
 
 
 app = FastAPI(
@@ -69,6 +71,7 @@ app = FastAPI(
     },
 )
 app.add_middleware(AuthenticationMiddleware)
+app.add_middleware(LoggingMiddleware)
 app.include_router(router)
 
 

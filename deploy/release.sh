@@ -4,6 +4,8 @@ set -euo pipefail
 release=$1
 root=$(dirname "$(dirname "$release")")
 export DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"
+export APP_LOG_HOST_DIR="$root/logs"
+install -d -m 0700 "$APP_LOG_HOST_DIR"
 
 compose() {
     local version_dir=$1
