@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import type { HotelDetail } from '../api/types'
 import { useCompare } from '../compare'
 import { money, num } from '../lib/format'
+import { tagLabel } from '../lib/tags'
 import { Button, ErrorBox, Photo, Rating, Spinner, Tag } from '../ui'
 
 export default function Compare() {
@@ -27,7 +28,7 @@ export default function Compare() {
     ['Город', (h) => h.city],
     ['Адрес', (h) => h.address],
     ['Категорий номеров', (h) => h.rooms.length],
-    ['Удобства', (h) => <div className="flex flex-wrap gap-1.5">{h.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>],
+    ['Удобства', (h) => <div className="flex flex-wrap gap-1.5">{h.tags.map((t) => <Tag key={t}>{tagLabel(t)}</Tag>)}</div>],
     ['Отзывов', (h) => h.reviews.length],
     ['Описание', (h) => <span className="text-sm text-muted">{h.description}</span>],
   ]

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { api, errMsg, newIdempotencyKey } from '../api/client'
+import { api, errMsg } from '../api/client'
 import { useBooking } from '../api/hooks'
 import type { Booking, Payment } from '../api/types'
 import { dateRu, money, nightsBetween, nightsText } from '../lib/format'
@@ -43,6 +43,7 @@ function PayPanel({ booking }: { booking: Booking }) {
   const refetch = () => {
     qc.invalidateQueries({ queryKey: ['booking', booking.booking_id] })
     qc.invalidateQueries({ queryKey: ['bookings'] })
+    qc.invalidateQueries({ queryKey: ['notifications'] })
   }
   const timer = useCountdown(booking.expires_at, refetch)
 
@@ -53,7 +54,7 @@ function PayPanel({ booking }: { booking: Booking }) {
       let p = await api<Payment>('/payments', {
         method: 'POST',
         body: { booking_id: booking.booking_id, payment_method: 'demo', payment_token: token },
-        idempotencyKey: newIdempotencyKey(),
+        idempotencyKey: crypto.randomUUID(),
       })
       // 202 / pending: опрашиваем статус платежа
       for (let i = 0; p.status === 'pending' && i < 20; i++) {

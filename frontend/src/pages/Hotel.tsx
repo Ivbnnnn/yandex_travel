@@ -3,7 +3,8 @@ import { useHotel } from '../api/hooks'
 import type { Room } from '../api/types'
 import { FavButton } from '../components/HotelCard'
 import { SearchForm } from '../components/SearchForm'
-import { dateRu, money, nightsBetween, nightsText, num } from '../lib/format'
+import { dateRu, money, nightsBetween, nightsText, num, plural } from '../lib/format'
+import { tagLabel } from '../lib/tags'
 import { datesParams, parseSearch } from '../lib/search'
 import { Button, ErrorBox, Photo, Pin, Rating, Spinner, Tag, useToast } from '../ui'
 import { useCompare } from '../compare'
@@ -50,7 +51,7 @@ export default function HotelPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">{h.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>
+      <div className="flex flex-wrap gap-1.5">{h.tags.map((t) => <Tag key={t}>{tagLabel(t)}</Tag>)}</div>
       <p className="max-w-3xl text-[17px] leading-relaxed">{h.description}</p>
 
       <section className="space-y-4">
@@ -68,14 +69,25 @@ export default function HotelPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-2xl font-bold">Отзывы</h2>
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h2 className="text-2xl font-bold">Отзывы</h2>
+          {h.reviews.length > 0 && (
+            <span className="text-muted">
+              Средняя оценка {num(h.rating).toFixed(1)} · {h.reviews.length} {plural(h.reviews.length, ['отзыв', 'отзыва', 'отзывов'])}
+            </span>
+          )}
+        </div>
         {h.reviews.length === 0 && <p className="text-muted">Пока никто не оставил отзыв. Отзыв можно написать после завершённого проживания.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
-          {h.reviews.map((r) => (
+          {[...h.reviews].reverse().map((r) => (
             <div key={r.review_id} className="rounded-2xl bg-white p-5">
-              <div className="mb-1 font-bold">{'★'.repeat(r.rating)}<span className="text-line">{'★'.repeat(5 - r.rating)}</span></div>
+              <div className="mb-2 flex items-center justify-between">
+                <span className="font-bold text-amber-500" aria-label={`Оценка ${r.rating} из 5`}>
+                  {'★'.repeat(r.rating)}<span className="text-line">{'★'.repeat(5 - r.rating)}</span>
+                </span>
+                <span className="text-sm text-muted">Гость · {dateRu(r.created_at.slice(0, 10), true)}</span>
+              </div>
               <p>{r.text}</p>
-              <div className="mt-2 text-sm text-muted">{dateRu(r.created_at.slice(0, 10), true)}</div>
             </div>
           ))}
         </div>
@@ -96,7 +108,7 @@ function RoomCard({ room, hotelId, s, nights }: { room: Room; hotelId: string; s
             <span className="text-sm text-muted">до {room.capacity} гостей{left !== null && left <= 3 && left > 0 ? ` · осталось ${left}` : ''}</span>
           </div>
           <p className="mt-1 text-muted">{room.description}</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">{room.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>
+          <div className="mt-2 flex flex-wrap gap-1.5">{room.tags.map((t) => <Tag key={t}>{tagLabel(t)}</Tag>)}</div>
         </div>
       </div>
       <div className="divide-y divide-line border-t border-line">

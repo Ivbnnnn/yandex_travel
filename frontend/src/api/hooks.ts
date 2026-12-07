@@ -23,11 +23,15 @@ export const useBooking = (id: string) =>
 export const useMyBookings = () =>
   useQuery({ queryKey: ['bookings'], queryFn: () => api<{ items: Booking[] }>('/users/me/bookings') })
 
-export const useNotifications = () =>
-  useQuery({
+export function useNotifications() {
+  const { user } = useAuth()
+  return useQuery({
     queryKey: ['notifications'],
     queryFn: () => api<{ items: Notification[] }>('/users/me/notifications'),
+    enabled: !!user,
+    refetchInterval: 30_000,
   })
+}
 
 export function useFavorites() {
   const { user } = useAuth()

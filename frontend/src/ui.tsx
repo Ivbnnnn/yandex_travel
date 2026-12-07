@@ -77,8 +77,7 @@ export function Rating({ value }: { value: Dec }) {
   const v = num(value)
   if (!v) return <span className="text-sm text-muted">Нет оценок</span>
   return (
-    <span className="inline-flex items-center gap-1 rounded-lg bg-accent px-2 py-0.5 text-sm font-bold">
-      <Star /> {v.toFixed(1)}
+    <span className="inline-flex w-fit items-center gap-1 rounded-lg bg-accent px-1.5 py-0.5 text-sm font-bold">      <Star /> {v.toFixed(1)}
     </span>
   )
 }

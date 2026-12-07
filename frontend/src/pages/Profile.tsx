@@ -4,6 +4,7 @@ import { api, errMsg } from '../api/client'
 import { useNotifications } from '../api/hooks'
 import type { User } from '../api/types'
 import { useAuth } from '../auth'
+import { notifText } from '../lib/notifications'
 import { Button, Card, Spinner, inputCls, useToast } from '../ui'
 
 export default function Profile() {
@@ -45,7 +46,8 @@ export default function Profile() {
           {notes.data?.items.map((n) => (
             <Card key={n.notification_id} className={`flex items-center justify-between gap-3 p-4 ${n.read_at ? 'opacity-60' : ''}`}>
               <div>
-                <div>{n.message}</div>
+                <div className="font-semibold">{notifText(n).title}</div>
+                <div className="text-sm text-muted">{notifText(n).body}</div>
                 <div className="text-xs text-muted">{new Date(n.sent_at).toLocaleString('ru-RU')}</div>
               </div>
               {!n.read_at && <Button size="sm" variant="secondary" onClick={() => read.mutate(n.notification_id)}>Прочитано</Button>}

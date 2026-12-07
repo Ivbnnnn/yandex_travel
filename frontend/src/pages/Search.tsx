@@ -1,19 +1,21 @@
+import { useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { useFilters, useSearch } from '../api/hooks'
 import { HotelCard } from '../components/HotelCard'
 import { SearchForm } from '../components/SearchForm'
 import { nightsBetween, nightsText, plural } from '../lib/format'
+import { FILTER_TAGS, TAGS_VISIBLE, tagLabel } from '../lib/tags'
 import { datesParams, parseSearch, toParams, type SearchState, type Sort } from '../lib/search'
 import { Button, Chip, Empty, ErrorBox, Spinner, inputCls } from '../ui'
 
-const TAGS = [['wifi', 'Wi-Fi'], ['parking', 'Парковка'], ['pets', 'С питомцами']]
 
 export default function Search() {
   
   const [sp, setSp] = useSearchParams()
   const s = parseSearch(sp)
   const filters = useFilters()
+  const [allTags, setAllTags] = useState(false)
   const q = useSearch(toParams(s).toString(), !!s.city)
   if (!s.city) return <Navigate to="/" replace />
 
@@ -60,10 +62,14 @@ export default function Search() {
               <Chip key={o.code} active={s.booking_purpose.includes(o.code)} onClick={() => toggle('booking_purpose', o.code)}>{o.name}</Chip>
             ))}
           </FilterGroup>
-          <FilterGroup title="Удобства">
-            {TAGS.map(([code, name]) => (
-              <Chip key={code} active={s.tags.includes(code)} onClick={() => toggle('tags', code)}>{name}</Chip>
+          <FilterGroup title="Услуги и удобства">
+            {FILTER_TAGS.filter((code, i) => allTags || i < TAGS_VISIBLE || s.tags.includes(code)).map((code) => (
+              <Chip key={code} active={s.tags.includes(code)} onClick={() => toggle('tags', code)}>{tagLabel(code)}</Chip>
             ))}
+            <button type="button" onClick={() => setAllTags(!allTags)} className="w-full cursor-pointer text-left text-sm text-muted underline-offset-2 hover:underline">
+              {allTags ? 'Свернуть' : `Показать все (${FILTER_TAGS.length})`}
+            </button>
+            {s.tags.length > 1 && <p className="w-full text-xs text-muted">Показаны отели хотя бы с одним из выбранных пунктов.</p>}
           </FilterGroup>
           <Button variant="secondary" className="w-full" onClick={reset} disabled={!filtersOn && s.sort === 'price_asc'}>Сбросить фильтры</Button>
         </aside>

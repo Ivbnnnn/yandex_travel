@@ -6,6 +6,7 @@ import { useFavorites } from '../api/hooks'
 import { useAuth } from '../auth'
 import { useCompare } from '../compare'
 import { money } from '../lib/format'
+import { tagLabel } from '../lib/tags'
 import { Heart, Photo, Pin, Rating, Tag, useToast } from '../ui'
 
 export function FavButton({ hotelId }: { hotelId: string }) {
@@ -52,7 +53,10 @@ export function HotelCard({ hotel, query }: { hotel: HotelListItem; query: strin
         </div>
         <Rating value={hotel.rating} />
         <p className="flex items-center gap-1 text-sm text-muted"><Pin /> {hotel.address}</p>
-        <div className="flex flex-wrap gap-1.5">{hotel.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>
+        <div className="flex flex-wrap gap-1.5">
+          {hotel.tags.slice(0, 6).map((t) => <Tag key={t}>{tagLabel(t)}</Tag>)}
+          {hotel.tags.length > 6 && <Tag>+{hotel.tags.length - 6}</Tag>}
+        </div>
         <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-3">
           <label className="flex cursor-pointer items-center gap-2 text-sm text-muted">
             <input
